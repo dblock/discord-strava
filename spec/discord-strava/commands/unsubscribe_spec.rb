@@ -4,6 +4,7 @@ describe DiscordStrava::Commands::Unsubscribe do
   include_context 'discord command' do
     let(:args) { ['unsubscribe'] }
   end
+
   shared_examples_for 'unsubscribe' do
     context 'on trial' do
       before do
@@ -27,6 +28,7 @@ describe DiscordStrava::Commands::Unsubscribe do
 
     context 'with a plan' do
       include_context 'stripe mock'
+
       before do
         stripe_helper.create_plan(id: 'discord-playplay-yearly', amount: 1999, nickname: 'Plan', product: product.id)
       end
@@ -111,6 +113,7 @@ describe DiscordStrava::Commands::Unsubscribe do
     end
 
     it_behaves_like 'unsubscribe'
+
     context 'with another team' do
       let!(:team2) { Fabricate(:team) }
 

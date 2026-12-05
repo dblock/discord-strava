@@ -4,6 +4,7 @@ describe DiscordStrava::Commands::Set do
   include_context 'discord command' do
     let(:args) { 'set' }
   end
+
   context 'settings' do
     it 'requires a subscription' do
       expect(response).to eq team.trial_message

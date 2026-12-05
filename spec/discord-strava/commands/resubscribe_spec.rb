@@ -4,6 +4,7 @@ describe DiscordStrava::Commands::Resubscribe do
   include_context 'discord command' do
     let(:args) { ['resubscribe'] }
   end
+
   shared_examples_for 'resubscribe' do
     context 'on trial' do
       before do
@@ -27,6 +28,7 @@ describe DiscordStrava::Commands::Resubscribe do
 
     context 'with a plan' do
       include_context 'stripe mock'
+
       before do
         stripe_helper.create_plan(id: 'discord-playplay-yearly', amount: 1999, nickname: 'Plan', product: product.id)
       end
@@ -115,6 +117,7 @@ describe DiscordStrava::Commands::Resubscribe do
     end
 
     it_behaves_like 'resubscribe'
+
     context 'with another team' do
       let!(:team2) { Fabricate(:team) }
 
