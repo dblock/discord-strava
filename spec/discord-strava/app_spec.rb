@@ -41,6 +41,7 @@ describe DiscordStrava::App do
 
   context 'subscribed' do
     include_context 'stripe mock'
+
     let(:plan) { stripe_helper.create_plan(id: 'strada-yearly', amount: 1999, nickname: 'Plan', product: product.id) }
     let(:customer) { Stripe::Customer.create(source: stripe_helper.generate_card_token, plan: plan.id, email: 'foo@bar.com', metadata: { name: 'Team', guild_id: 'guild_id' }) }
     let!(:team) { Fabricate(:team, subscribed: true, stripe_customer_id: customer.id) }
