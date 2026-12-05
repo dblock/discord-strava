@@ -77,6 +77,7 @@ describe 'Update cc', :js, type: :feature do
 
     context 'a team without a stripe customer ID' do
       include_context 'team activation'
+
       let!(:team) { Fabricate(:team, stripe_customer_id: nil) }
 
       it 'displays error' do
