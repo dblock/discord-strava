@@ -4,6 +4,7 @@ describe DiscordStrava::Commands do
   include_context 'discord command' do
     let(:args) { 'info' }
   end
+
   context 'subscribed team' do
     let!(:team) { Fabricate(:team, subscribed: true) }
 

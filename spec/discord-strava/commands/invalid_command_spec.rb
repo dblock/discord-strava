@@ -2,6 +2,7 @@ require 'spec_helper'
 
 describe DiscordStrava::Commands::Connect do
   include_context 'discord command'
+
   context 'one arg' do
     let(:args) { ['invalid'] }
 

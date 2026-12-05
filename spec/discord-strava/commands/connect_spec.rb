@@ -4,6 +4,7 @@ describe DiscordStrava::Commands::Connect do
   include_context 'discord command' do
     let(:args) { ['connect'] }
   end
+
   context 'connect' do
     it 'requires a subscription' do
       expect(response).to eq team.trial_message
