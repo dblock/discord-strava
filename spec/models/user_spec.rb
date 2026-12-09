@@ -655,6 +655,22 @@ describe User do
       end
 
       pending 'takes a lock'
+
+      context 'when the activity no longer exists on Strava' do
+        before do
+          allow(user.athlete).to receive(:sync!).and_return(user.athlete)
+          allow(user).to receive(:strava_client).and_return(strava_client)
+          allow(strava_client).to receive(:activity).with(activity_id).and_raise(Faraday::ResourceNotFound.new('the server responded with status 404 for GET https://www.strava.com/api/v3/activities/1473024961', status: 404))
+        end
+
+        let(:strava_client) { instance_double(Strava::Api::Client) }
+
+        it 'does not report an error or create an activity' do
+          expect(NewRelic::Agent).not_to receive(:notice_error)
+          expect { user.sync_activity_and_brag!(activity_id) }.not_to raise_error
+          expect(user.activities.count).to eq 0
+        end
+      end
     end
 
     describe '#rebrag_activity!', vcr: { cassette_name: 'strava/user_sync_new_strava_activities' } do
@@ -688,6 +704,31 @@ describe User do
           expect(activity).to receive(:unbrag!).and_return(nil)
 
           user.rebrag_activity!(activity)
+        end
+      end
+
+      context 'when the activity no longer exists on Strava' do
+        before do
+          activity.update_attributes!(bragged_at: Time.now.utc, channel_message: ChannelMessage.new(channel_id: 'channel1'))
+          allow(user.athlete).to receive(:sync!).and_return(user.athlete)
+          allow(user).to receive(:strava_client).and_return(strava_client)
+          allow(strava_client).to receive(:activity).with(activity.strava_id).and_raise(Faraday::ResourceNotFound.new('the server responded with status 404 for GET https://www.strava.com/api/v3/activities/1473024961', status: 404))
+        end
+
+        let(:strava_client) { instance_double(Strava::Api::Client) }
+
+        it 'unbrags the activity without reporting an error' do
+          expect(NewRelic::Agent).not_to receive(:notice_error)
+          expect(user).to receive(:delete!).with(activity.channel_message)
+          expect(user.rebrag_activity!(activity)).to be_nil
+          expect(activity.reload.unbragged_at).not_to be_nil
+          expect(activity.channel_message).to be_nil
+        end
+
+        it 'does not look the activity up again' do
+          allow(user).to receive(:delete!)
+          user.rebrag_activity!(activity)
+          expect(user.send(:latest_bragged_activity)).to be_nil
         end
       end
 
