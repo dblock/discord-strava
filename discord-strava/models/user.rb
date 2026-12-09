@@ -191,7 +191,12 @@ class User
   def rebrag_activity!(activity)
     with_strava_error_handler do
       sync_athlete!
-      detailed_activity = strava_client.activity(activity.strava_id)
+      detailed_activity = fetch_strava_activity(activity.strava_id)
+      unless detailed_activity
+        activity.unbrag!
+        activity.set(unbragged_at: Time.now.utc) unless activity.unbragged_at
+        return
+      end
 
       activity = UserActivity.create_from_strava!(self, detailed_activity)
       return unless activity
@@ -222,7 +227,8 @@ class User
 
   def sync_strava_activity!(strava_id)
     sync_athlete!
-    detailed_activity = strava_client.activity(strava_id)
+    detailed_activity = fetch_strava_activity(strava_id)
+    return unless detailed_activity
     return if detailed_activity['private'] && !private_activities?
     raise "Activity athlete ID #{detailed_activity.athlete.id} does not match #{athlete.athlete_id}." if detailed_activity.athlete.id.to_s != athlete.athlete_id
 
@@ -290,6 +296,14 @@ class User
     end
   rescue Strava::Errors::Fault => e
     handle_strava_error e
+  end
+
+  # Returns nil for an activity that was deleted on Strava.
+  def fetch_strava_activity(strava_id)
+    strava_client.activity(strava_id)
+  rescue Faraday::ResourceNotFound
+    logger.info "Activity #{strava_id} for #{self} no longer exists on Strava, ignoring."
+    nil
   end
 
   def handle_strava_error(e)
