@@ -75,11 +75,19 @@ class Team
   before_destroy :destroy_subscribed_team
 
   def refresh_token!
+    return if refresh_token.blank?
+
     update_attributes!(Discord::Bot.instance.refresh_token(refresh_token))
     logger.info "Refreshed token for team #{self}, expires on #{token_expires_at}."
   rescue Faraday::Error => e
-    logger.warn "Error refreshing token for team #{self}, #{e.message} (#{e.response[:body]})."
-    NewRelic::Agent.notice_error(e, custom_params: { team: to_s })
+    body = e.response && e.response[:body]
+    if body.is_a?(Hash) && body['error'] == 'invalid_grant'
+      logger.info "Discord refresh token for team #{self} is no longer valid, no longer refreshing it."
+      update_attributes!(refresh_token: nil)
+    else
+      logger.warn "Error refreshing token for team #{self}, #{e.message} (#{body})."
+      NewRelic::Agent.notice_error(e, custom_params: { team: to_s })
+    end
   end
 
   def discord_client

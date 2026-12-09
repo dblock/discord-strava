@@ -36,6 +36,74 @@ describe Team do
     end
   end
 
+  describe '#refresh_token!' do
+    let!(:team) { Fabricate(:team, refresh_token: 'refresh-token') }
+
+    it 'updates the tokens' do
+      allow(Discord::Bot.instance).to receive(:refresh_token).with(team.refresh_token).and_return(token: 'new-token', refresh_token: 'new-refresh-token')
+      team.refresh_token!
+      expect(team.reload.token).to eq 'new-token'
+      expect(team.active).to be true
+    end
+
+    context 'with an invalid_grant response' do
+      before do
+        allow(Discord::Bot.instance).to receive(:refresh_token).and_raise(
+          Faraday::BadRequestError.new('the server responded with status 400', status: 400, body: { 'error' => 'invalid_grant' })
+        )
+      end
+
+      it 'clears the refresh token without reporting an error or deactivating the team' do
+        expect(NewRelic::Agent).not_to receive(:notice_error)
+        team.refresh_token!
+        team.reload
+        expect(team.refresh_token).to be_nil
+        expect(team.active).to be true
+      end
+
+      it 'does not try to refresh the token again' do
+        team.refresh_token!
+        expect(Discord::Bot.instance).not_to receive(:refresh_token)
+        team.reload.refresh_token!
+      end
+    end
+
+    context 'with another error response' do
+      before do
+        allow(Discord::Bot.instance).to receive(:refresh_token).and_raise(
+          Faraday::ServerError.new('the server responded with status 500', status: 500, body: { 'error' => 'server_error' })
+        )
+      end
+
+      it 'keeps the team active and reports the error' do
+        expect(NewRelic::Agent).to receive(:notice_error)
+        team.refresh_token!
+        expect(team.reload.active).to be true
+      end
+    end
+
+    context 'without a refresh token' do
+      before { team.update_attributes!(refresh_token: nil) }
+
+      it 'does not call Discord' do
+        expect(Discord::Bot.instance).not_to receive(:refresh_token)
+        team.refresh_token!
+      end
+    end
+
+    context 'with a connection error without a response' do
+      before do
+        allow(Discord::Bot.instance).to receive(:refresh_token).and_raise(Faraday::ConnectionFailed.new('SSL reset'))
+      end
+
+      it 'keeps the team active and reports the error' do
+        expect(NewRelic::Agent).to receive(:notice_error)
+        team.refresh_token!
+        expect(team.reload.active).to be true
+      end
+    end
+  end
+
   describe '#asleep?' do
     context 'default' do
       let(:team) { Fabricate(:team, created_at: Time.now.utc) }
