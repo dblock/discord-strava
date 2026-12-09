@@ -1,5 +1,6 @@
 ### Changelog
 
+* 2026/12/09: Update strava-ruby-client to 3.3.0, which retries Strava requests that fail with 502, 503, 504, 597 or a connection error ([#160](https://github.com/dblock/discord-strava/pull/160)) - [@dblock](https://github.com/dblock).
 * 2026/12/09: Ignore Strava activities that were deleted before they could be fetched instead of reporting a 404 error, and stop looking them up again ([#159](https://github.com/dblock/discord-strava/pull/159)) - [@dblock](https://github.com/dblock).
 * 2026/12/09: Stop refreshing a Discord token rejected with `invalid_grant` instead of raising on every refresh ([#158](https://github.com/dblock/discord-strava/pull/158)) - [@dblock](https://github.com/dblock).
 * 2026/11/25: Remove Renovate; dependencies are updated in periodic dependency sweeps ([#153](https://github.com/dblock/discord-strava/pull/153)) - [@dblock](https://github.com/dblock).
